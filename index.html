@@ -1,1158 +1,513 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ArtoFIX 2.5 — обход блокировок и профили браузера</title>
-  <meta name="description" content="ArtoFIX 2.5 — интерфейс для Zapret, профилей браузера и биндов. Приложение развивается: знакомьтесь с возможностями, скачивайте релиз 2.5.2 и делитесь обратной связью.">
-  <meta name="keywords" content="ArtoFIX 2.5, Zapret, профили браузера, бинды, Windows, обратная связь, SHA-256">
-  <!-- Google Site Verification -->
-  <meta name="google-site-verification" content="_2tqVBGbCaS8_JTJPkAKBOz2qfT7FskguJNe4me-5xE" />
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #020308;
-      --surface: #080b14;
-      --surface2: #0f1322;
-      --red: #ff2d55;
-      --red2: #ff5c7a;
-      --orange: #ff6633;
-      --blue: #3355ff;
-      --blue2: #5588ff;
-      --cyan: #00ddff;
-      --purple: #9933ff;
-      --text: #f0f2ff;
-      --muted: #6b7d99;
-      --muted2: #99aac2;
-      --border: rgba(255,255,255,0.05);
-      --border2: rgba(255,45,85,0.3);
-      --glow-red: 0 0 80px rgba(255,45,85,0.5);
-      --glow-blue: 0 0 80px rgba(51,85,255,0.5);
-      --glow-purple: 0 0 80px rgba(153,51,255,0.4);
-      --transition: 0.35s cubic-bezier(0.23, 1, 0.32, 1);
-      --radius-sm: 16px;
-      --radius: 28px;
-      --radius-btn: 50px;
-      --font-title: 'Bebas Neue', sans-serif;
-      --font-mono: 'Space Mono', monospace;
-      --font-body: 'DM Sans', sans-serif;
-    }
-
-    * { margin:0; padding:0; box-sizing:border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      background: var(--bg);
-      font-family: var(--font-body);
-      color: var(--text);
-      overflow-x: hidden;
-      cursor: none;
-    }
-
-    /* Кастомный курсор */
-    #cursor {
-      position: fixed; width: 10px; height: 10px;
-      background: var(--red); border-radius: 50%;
-      pointer-events: none; z-index: 9999;
-      transition: transform 0.12s, background 0.3s;
-      mix-blend-mode: screen;
-    }
-    #cursor-ring {
-      position: fixed; width: 38px; height: 38px;
-      border: 2px solid rgba(255,45,85,0.5); border-radius: 50%;
-      pointer-events: none; z-index: 9998;
-      transition: transform 0.35s cubic-bezier(0.23,1,0.32,1), width 0.3s, height 0.3s, border-color 0.3s;
-    }
-
-    /* Шум */
-    .noise {
-      position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.035;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-      background-size: 200px 200px;
-    }
-
-    /* Живой градиентный фон за мышью */
-    #mouse-gradient {
-      position: fixed; inset: 0; z-index: 0; pointer-events: none;
-      background: radial-gradient(circle 320px at 50% 50%, rgba(255,45,85,0.14), transparent 70%),
-                  radial-gradient(circle 420px at 80% 20%, rgba(51,85,255,0.1), transparent 70%),
-                  radial-gradient(circle 280px at 20% 80%, rgba(153,51,255,0.08), transparent 70%);
-      transition: background 0.08s;
-    }
-
-    /* Фоновые частицы */
-    #bg-canvas {
-      position: fixed; top:0; left:0; width:100%; height:100%;
-      z-index: 0; opacity: 0.45;
-    }
-
-    /* Навигация */
-    nav {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-      padding: 1.1rem 3rem;
-      display: flex; align-items: center; justify-content: space-between;
-      background: rgba(2,3,8,0.65); backdrop-filter: blur(30px);
-      border-bottom: 1px solid var(--border);
-      animation: slideDown 0.7s ease-out;
-    }
-    @keyframes slideDown { from { transform: translateY(-100%); opacity:0; } to { transform: translateY(0); opacity:1; } }
-    .nav-logo {
-      font-family: var(--font-title); font-size: 1.9rem; letter-spacing: 0.1em;
-      background: linear-gradient(90deg, var(--red), var(--orange), var(--purple));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-      text-shadow: 0 0 35px rgba(255,45,85,0.4);
-    }
-    .nav-links { display: flex; gap: 2.2rem; }
-    .nav-links a {
-      font-family: var(--font-mono); font-size: 0.68rem; text-decoration: none;
-      color: var(--muted2); letter-spacing: 0.1em; text-transform: uppercase;
-      transition: color 0.3s; cursor: none; position: relative;
-      padding: 0.3rem 0;
-    }
-    .nav-links a::after {
-      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 1.5px;
-      background: var(--red); transform: scaleX(0); transition: transform 0.3s;
-      border-radius: 2px;
-    }
-    .nav-links a:hover { color: var(--red2); }
-    .nav-links a:hover::after { transform: scaleX(1); }
-    .nav-badge {
-      font-family: var(--font-mono); font-size: 0.62rem;
-      background: rgba(255,45,85,0.12); border: 1px solid rgba(255,45,85,0.25);
-      color: var(--red2); padding: 0.3rem 0.9rem; border-radius: 100px;
-      letter-spacing: 0.06em; animation: pulseBadge 2.5s infinite;
-    }
-    @keyframes pulseBadge {
-      0%, 100% { box-shadow: 0 0 8px rgba(255,45,85,0.2); }
-      50% { box-shadow: 0 0 30px rgba(255,45,85,0.6); }
-    }
-
-    /* Hero */
-    .hero {
-      position: relative; z-index: 2; min-height: 100vh;
-      display: flex; flex-direction: column; align-items: center;
-      justify-content: center; text-align: center; padding: 8rem 2rem 4rem;
-    }
-    .hero-tag {
-      font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.24em;
-      text-transform: uppercase; color: var(--red); background: rgba(255,45,85,0.08);
-      border: 1px solid rgba(255,45,85,0.22); padding: 0.4rem 1.3rem;
-      border-radius: 100px; margin-bottom: 2.2rem; display: inline-block;
-      animation: fadeUp 0.9s 0.2s both;
-    }
-    .hero-title {
-      font-family: var(--font-title);
-      font-size: clamp(7rem, 20vw, 18rem); line-height: 0.8;
-      letter-spacing: -0.03em; margin-bottom: 0.15em;
-      animation: fadeUp 0.9s 0.3s both; position: relative;
-    }
-    .hero-title .line1 {
-      display: block; background: linear-gradient(135deg, #ffffff 0%, #ccd6ff 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-    }
-    .hero-title .line2 {
-      display: block;
-      background: linear-gradient(135deg, var(--red) 0%, var(--orange) 50%, var(--purple) 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-      position: relative;
-      animation: glitchText 4.5s infinite;
-    }
-    @keyframes glitchText {
-      0%, 100% { filter: none; }
-      1.5% { filter: blur(1.5px) hue-rotate(8deg); }
-      3% { filter: none; }
-    }
-    .hero-title .line2::after {
-      content: attr(data-text); position: absolute; left: 0; top: 0;
-      background: linear-gradient(135deg, var(--red) 0%, var(--orange) 50%, var(--purple) 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-      filter: blur(55px); opacity: 0.35; z-index: -1;
-    }
-    .hero-sub {
-      font-size: 1.2rem; font-weight: 300; color: var(--muted2);
-      max-width: 620px; margin: 1.4rem auto 2.8rem; line-height: 1.7;
-      animation: fadeUp 0.9s 0.45s both;
-    }
-    .hero-sub strong { color: var(--text); font-weight: 600; }
-    .hero-cta {
-      display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
-      animation: fadeUp 0.9s 0.6s both;
-    }
-    .btn-primary {
-      display: inline-flex; align-items: center; gap: 0.7rem;
-      background: linear-gradient(135deg, var(--red), var(--orange));
-      color: #fff; font-family: var(--font-body); font-size: 1rem;
-      font-weight: 700; text-decoration: none; padding: 1rem 2.6rem;
-      border-radius: var(--radius-btn); border: none; cursor: none;
-      box-shadow: 0 18px 45px rgba(255,45,85,0.45), 0 0 0 1px rgba(255,255,255,0.08) inset;
-      transition: all 0.3s; letter-spacing: 0.03em; position: relative; overflow: hidden;
-    }
-    .btn-primary .liquid {
-      position: absolute; top: 50%; left: 50%; width: 0; height: 0;
-      background: rgba(255,255,255,0.18); border-radius: 50%;
-      transform: translate(-50%, -50%); transition: width 0.55s, height 0.55s;
-    }
-    .btn-primary:hover { transform: translateY(-4px) scale(1.04); box-shadow: 0 28px 65px rgba(255,45,85,0.6), 0 0 50px rgba(255,45,85,0.35); }
-    .btn-primary:hover .liquid { width: 500px; height: 500px; }
-    .btn-ghost {
-      display: inline-flex; align-items: center; gap: 0.7rem;
-      background: transparent; color: var(--muted2); font-family: var(--font-body);
-      font-size: 1rem; font-weight: 500; text-decoration: none;
-      padding: 1rem 2.6rem; border-radius: var(--radius-btn);
-      border: 1.5px solid rgba(255,255,255,0.08); cursor: none; transition: all 0.3s;
-      position: relative; overflow: hidden;
-    }
-    .btn-ghost .liquid {
-      position: absolute; top: 50%; left: 50%; width: 0; height: 0;
-      background: rgba(255,255,255,0.06); border-radius: 50%;
-      transform: translate(-50%, -50%); transition: width 0.55s, height 0.55s;
-    }
-    .btn-ghost:hover { border-color: rgba(255,255,255,0.25); color: var(--text); transform: translateY(-3px); }
-    .btn-ghost:hover .liquid { width: 500px; height: 500px; }
-
-    .hero-stats {
-      display: flex; gap: 4rem; justify-content: center; margin-top: 5rem;
-      padding-top: 3rem; border-top: 1px solid var(--border);
-      width: 100%; max-width: 700px; animation: fadeUp 0.9s 0.75s both;
-    }
-    .hero-stat { text-align: center; }
-    .hero-stat-num {
-      font-family: var(--font-title); font-size: 3.8rem; line-height: 1;
-      background: linear-gradient(135deg, var(--red), var(--orange));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-    }
-    .hero-stat-label {
-      font-family: var(--font-mono); font-size: 0.6rem;
-      text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); margin-top: 0.4rem;
-    }
-
-    /* Scroll hint */
-    .scroll-hint {
-      position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
-      display: flex; flex-direction: column; align-items: center; gap: 0.6rem;
-      animation: fadeUp 0.9s 1.1s both;
-    }
-    .scroll-hint span {
-      font-family: var(--font-mono); font-size: 0.56rem;
-      letter-spacing: 0.24em; text-transform: uppercase; color: var(--muted);
-    }
-    .scroll-line {
-      width: 1.5px; height: 55px;
-      background: linear-gradient(to bottom, var(--red), transparent);
-      animation: scrollPulse 2s infinite;
-    }
-    @keyframes scrollPulse {
-      0%, 100% { transform: scaleY(0); transform-origin: top; }
-      50% { transform: scaleY(1); transform-origin: top; }
-    }
-    @keyframes fadeUp {
-      from { opacity:0; transform: translateY(35px); }
-      to { opacity:1; transform: translateY(0); }
-    }
-
-    /* Marquee */
-    .marquee-section {
-      position: relative; z-index: 2;
-      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-      background: rgba(255,45,85,0.025); overflow: hidden; padding: 1rem 0;
-    }
-    .marquee-track {
-      display: flex; gap: 0; white-space: nowrap;
-      animation: marquee 28s linear infinite;
-    }
-    .marquee-item {
-      font-family: var(--font-title); font-size: 1.25rem;
-      letter-spacing: 0.16em; color: var(--muted); padding: 0 2.5rem;
-      display: inline-flex; align-items: center; gap: 1.6rem;
-    }
-    .marquee-item::after {
-      content: '◆'; color: var(--red); font-size: 0.45rem;
-    }
-    @keyframes marquee {
-      from { transform: translateX(0); }
-      to { transform: translateX(-50%); }
-    }
-
-    /* Sections */
-    section { position: relative; z-index: 2; }
-    .container { max-width: 1300px; margin: 0 auto; padding: 0 3rem; }
-    .section-label {
-      font-family: var(--font-mono); font-size: 0.62rem;
-      letter-spacing: 0.22em; text-transform: uppercase; color: var(--red);
-      margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.8rem;
-    }
-    .section-label::before {
-      content: ''; width: 32px; height: 1.5px; background: var(--red);
-    }
-    .section-title {
-      font-family: var(--font-title);
-      font-size: clamp(3rem, 7vw, 6rem); line-height: 0.98;
-      letter-spacing: 0.02em; margin-bottom: 1.6rem;
-    }
-
-    /* Glow divider */
-    .glow-divider {
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255,45,85,0.4), transparent);
-      position: relative; z-index: 2; margin: 0;
-    }
-
-    /* Features */
-    .features-section { padding: 10rem 0; }
-    .features-header { max-width: 650px; margin-bottom: 5rem; }
-    .features-header p { font-size: 1.1rem; color: var(--muted2); line-height: 1.8; font-weight: 300; }
-    .features-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      gap: 2px; background: var(--border); border: 1px solid var(--border);
-      border-radius: 28px; overflow: hidden;
-    }
-    .feature-card {
-      background: var(--surface); padding: 3.5rem 2.8rem;
-      transition: all 0.45s; position: relative; overflow: hidden;
-      transform-style: preserve-3d; perspective: 800px;
-    }
-    .feature-card::before {
-      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-      background: linear-gradient(90deg, transparent, var(--red), transparent);
-      transform: scaleX(0); transition: transform 0.5s;
-    }
-    .feature-card:hover { background: var(--surface2); transform: translateY(-10px) rotateX(3deg) rotateY(-2deg); box-shadow: 0 25px 50px rgba(0,0,0,0.6); }
-    .feature-card:hover::before { transform: scaleX(1); }
-    .feature-icon {
-      width: 56px; height: 56px; border-radius: 16px;
-      background: rgba(255,45,85,0.1); border: 1px solid rgba(255,45,85,0.25);
-      display: flex; align-items: center; justify-content: center;
-      margin-bottom: 1.8rem; font-size: 1.5rem; transition: all 0.3s;
-    }
-    .feature-card:hover .feature-icon {
-      background: rgba(255,45,85,0.2); box-shadow: 0 0 40px rgba(255,45,85,0.35);
-      transform: scale(1.12) rotate(-4deg);
-    }
-    .feature-card h3 {
-      font-family: var(--font-body); font-size: 1.15rem; font-weight: 700;
-      margin-bottom: 0.8rem; color: var(--text);
-    }
-    .feature-card p { font-size: 0.93rem; color: var(--muted2); line-height: 1.7; font-weight: 300; }
-    .feature-num {
-      position: absolute; bottom: 2rem; right: 2rem;
-      font-family: var(--font-title); font-size: 6rem;
-      color: rgba(255,255,255,0.012); line-height: 1; pointer-events: none;
-    }
-
-    /* How it works */
-    .how-section { padding: 10rem 0; background: linear-gradient(180deg, transparent 0%, rgba(255,45,85,0.02) 50%, transparent 100%); }
-    .steps-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: start; margin-top: 4rem; }
-    .steps-left { position: sticky; top: 130px; }
-    .steps-visual {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 28px;
-      overflow: hidden; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center;
-      position: relative;
-    }
-    .terminal {
-      width: 92%; background: #010308; border-radius: 16px; overflow: hidden;
-      font-family: var(--font-mono); font-size: 0.8rem;
-      box-shadow: 0 30px 60px rgba(0,0,0,0.9);
-    }
-    .terminal-bar {
-      background: #1a1d2a; padding: 0.8rem 1.2rem;
-      display: flex; align-items: center; gap: 0.6rem;
-    }
-    .t-dot { width: 11px; height: 11px; border-radius: 50%; }
-    .t-dot.r { background: #ff5f57; } .t-dot.y { background: #ffbd2e; } .t-dot.g { background: #28c940; }
-    .terminal-title { font-size: 0.68rem; color: var(--muted); margin-left: auto; margin-right: auto; letter-spacing: 0.1em; }
-    .terminal-body { padding: 1.5rem 1.5rem 1.8rem; }
-    .t-line { margin-bottom: 0.45rem; display: flex; gap: 0.7rem; }
-    .t-prompt { color: var(--red); } .t-cmd { color: #eef0ff; } .t-out { color: #4ea97a; }
-    .t-info { color: #5588ff; } .t-warn { color: #ffbd2e; }
-    .t-cursor { display: inline-block; width: 8px; height: 14px; background: var(--cyan); animation: blink 1s infinite; vertical-align: middle; }
-    @keyframes blink { 0%,49%{opacity:1}50%,100%{opacity:0} }
-
-    .steps-list { display: flex; flex-direction: column; gap: 0; }
-    .step-item {
-      display: flex; gap: 2rem; padding: 2.8rem 0;
-      border-bottom: 1px solid var(--border); position: relative;
-      cursor: none; transition: all 0.3s;
-    }
-    .step-item:last-child { border-bottom: none; }
-    .step-num {
-      font-family: var(--font-title); font-size: 1.1rem;
-      color: var(--red); min-width: 30px; padding-top: 0.2rem;
-      letter-spacing: 0.12em; transition: all 0.3s;
-    }
-    .step-content h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text); }
-    .step-content p { font-size: 0.9rem; color: var(--muted2); line-height: 1.7; font-weight: 300; }
-    .step-item:hover .step-num { text-shadow: 0 0 30px var(--red); transform: scale(1.2); }
-
-    /* Changelog */
-    .changelog-section { padding: 10rem 0; }
-    .changelog-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 6rem; align-items: start; margin-top: 4rem; }
-    .version-card {
-      background: var(--surface); border: 1px solid var(--border2); border-radius: 28px;
-      padding: 3rem 2.5rem; position: sticky; top: 130px; text-align: center;
-      box-shadow: 0 0 50px rgba(255,45,85,0.12);
-    }
-    .version-num {
-      font-family: var(--font-title); font-size: 6rem; line-height: 0.9;
-      background: linear-gradient(135deg, var(--red), var(--orange));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-      margin-bottom: 0.5rem;
-    }
-    .version-date { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin-bottom: 2rem; }
-    .version-badge {
-      display: inline-block; background: rgba(255,45,85,0.12);
-      border: 1px solid rgba(255,45,85,0.25); color: var(--red2);
-      font-family: var(--font-mono); font-size: 0.65rem;
-      letter-spacing: 0.1em; padding: 0.4rem 1rem; border-radius: 100px;
-      text-transform: uppercase; margin-bottom: 2rem;
-    }
-    .version-divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
-    .version-stat { margin-bottom: 0.8rem; }
-    .version-stat-label { font-family: var(--font-mono); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted); margin-bottom: 0.2rem; }
-    .version-stat-val { font-size: 0.9rem; color: var(--muted2); }
-
-    .changes-list { display: flex; flex-direction: column; gap: 2px; }
-    .change-item {
-      display: flex; align-items: flex-start; gap: 1.5rem;
-      padding: 2rem 2.2rem; background: var(--surface);
-      border-radius: 0; transition: background 0.3s; position: relative;
-    }
-    .change-item:first-child { border-radius: 20px 20px 0 0; }
-    .change-item:last-child { border-radius: 0 0 20px 20px; }
-    .change-item:hover { background: var(--surface2); }
-    .change-icon {
-      width: 40px; height: 40px; min-width: 40px; border-radius: 10px;
-      display: flex; align-items: center; justify-content: center; font-size: 1.1rem; margin-top: 0.1rem;
-    }
-    .ci-fix { background: rgba(51,85,255,0.1); } .ci-new { background: rgba(40,201,64,0.1); }
-    .ci-improve { background: rgba(255,102,51,0.1); } .ci-security { background: rgba(255,45,85,0.1); }
-    .change-text h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.3rem; }
-    .change-text p { font-size: 0.85rem; color: var(--muted2); line-height: 1.6; font-weight: 300; }
-    .change-tag {
-      margin-left: auto; font-family: var(--font-mono); font-size: 0.6rem;
-      text-transform: uppercase; letter-spacing: 0.1em; padding: 0.3rem 0.8rem;
-      border-radius: 6px; white-space: nowrap; align-self: flex-start; margin-top: 0.2rem;
-    }
-    .ct-new { background: rgba(40,201,64,0.1); color: #28c940; }
-    .ct-fix { background: rgba(51,85,255,0.1); color: var(--blue2); }
-    .ct-improve { background: rgba(255,102,51,0.12); color: var(--orange); }
-    .ct-security { background: rgba(255,45,85,0.1); color: var(--red2); }
-
-    /* Tech */
-    .tech-section { padding: 10rem 0; background: linear-gradient(180deg, transparent, rgba(51,85,255,0.02) 50%, transparent); }
-    .tech-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 5rem; align-items: center; margin-top: 4rem; }
-    .tech-cards { display: flex; flex-direction: column; gap: 1.5rem; }
-    .tech-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-    .tech-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 22px; padding: 2.2rem 2rem 2rem; transition: all 0.3s;
-      position: relative; overflow: hidden;
-    }
-    .tech-card::after {
-      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
-      background: linear-gradient(90deg, transparent, var(--blue), transparent);
-      transform: scaleX(0); transition: transform 0.5s;
-    }
-    .tech-card:hover { border-color: rgba(51,85,255,0.2); transform: translateY(-6px); box-shadow: 0 18px 35px rgba(0,0,0,0.5); }
-    .tech-card:hover::after { transform: scaleX(1); }
-    .tech-card-icon { font-size: 1.6rem; margin-bottom: 1rem; }
-    .tech-card h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem; }
-    .tech-card p { font-size: 0.83rem; color: var(--muted2); line-height: 1.6; font-weight: 300; }
-
-    .tech-aside { display: flex; flex-direction: column; gap: 1.5rem; }
-    .tech-stat-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 22px; padding: 2.5rem; text-align: center;
-    }
-    .tsc-num {
-      font-family: var(--font-title); font-size: 4rem; line-height: 1;
-      background: linear-gradient(135deg, var(--blue), var(--cyan));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-      margin-bottom: 0.3rem; display: block;
-    }
-    .tsc-label { font-family: var(--font-mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
-    .progress-bar-wrap { margin-top: 1.8rem; }
-    .progress-label {
-      display: flex; justify-content: space-between;
-      font-family: var(--font-mono); font-size: 0.62rem;
-      text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
-      margin-bottom: 0.5rem;
-    }
-    .progress-bar {
-      height: 3px; background: rgba(255,255,255,0.05);
-      border-radius: 10px; overflow: hidden; margin-bottom: 1rem;
-    }
-    .progress-fill {
-      height: 100%; border-radius: 10px;
-      background: linear-gradient(90deg, var(--red), var(--orange));
-      transition: width 1.8s cubic-bezier(0.23,1,0.32,1); width: 0;
-    }
-    .progress-fill.blue { background: linear-gradient(90deg, var(--blue), var(--cyan)); }
-    .progress-fill.green { background: linear-gradient(90deg, #28c940, #00ddff); }
-
-    /* FAQ */
-    .faq-section { padding: 10rem 0; }
-    .faq-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 6rem; align-items: start; margin-top: 4rem; }
-    .faq-intro p { font-size: 1rem; color: var(--muted2); line-height: 1.8; font-weight: 300; margin-top: 1.5rem; position: sticky; top: 130px; }
-    .accordion { display: flex; flex-direction: column; }
-    .acc-item { border-bottom: 1px solid var(--border); overflow: hidden; }
-    .acc-btn {
-      width: 100%; background: none; border: none; padding: 2.2rem 0;
-      display: flex; align-items: center; justify-content: space-between;
-      cursor: none; text-align: left; color: var(--text);
-      font-family: var(--font-body); font-size: 1.05rem; font-weight: 600;
-      transition: color 0.3s; gap: 2rem;
-    }
-    .acc-btn:hover { color: var(--red2); }
-    .acc-icon {
-      width: 30px; height: 30px; min-width: 30px; border-radius: 8px;
-      background: rgba(255,45,85,0.1); border: 1px solid rgba(255,45,85,0.25);
-      display: flex; align-items: center; justify-content: center;
-      color: var(--red); font-size: 1.1rem;
-      transition: transform 0.4s, background 0.3s;
-    }
-    .acc-btn.open .acc-icon { transform: rotate(45deg); background: rgba(255,45,85,0.2); }
-    .acc-body { max-height: 0; overflow: hidden; transition: max-height 0.5s cubic-bezier(0.33,1,0.68,1); }
-    .acc-body.open { max-height: 500px; }
-    .acc-body-inner { padding-bottom: 2rem; font-size: 0.95rem; color: var(--muted2); line-height: 1.8; font-weight: 300; }
-    .acc-body-inner strong { color: var(--text); font-weight: 500; }
-
-    /* Download */
-    .download-section { padding: 10rem 0; text-align: center; }
-    .download-inner {
-      background: var(--surface); border: 1px solid var(--border2);
-      border-radius: 40px; padding: 6rem 4rem; position: relative;
-      overflow: hidden; max-width: 950px; margin: 0 auto;
-      box-shadow: 0 40px 80px rgba(0,0,0,0.4);
-    }
-    .download-inner::before {
-      content: ''; position: absolute; top: -120px; left: 50%; transform: translateX(-50%);
-      width: 700px; height: 350px;
-      background: radial-gradient(ellipse, rgba(255,45,85,0.2) 0%, transparent 70%);
-      pointer-events: none;
-    }
-    .download-title { font-family: var(--font-title); font-size: clamp(3.5rem, 8vw, 6.5rem); line-height: 1; margin-bottom: 1.5rem; }
-    .download-sub { font-size: 1.05rem; color: var(--muted2); max-width: 500px; margin: 0 auto 3rem; line-height: 1.7; font-weight: 300; }
-    .platform-badges { display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2.5rem; }
-    .platform-badge {
-      display: inline-flex; align-items: center; gap: 0.5rem;
-      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
-      padding: 0.5rem 1.2rem; border-radius: 100px;
-      font-family: var(--font-mono); font-size: 0.66rem;
-      letter-spacing: 0.08em; color: var(--muted2); text-transform: uppercase;
-    }
-    .download-requirements {
-      display: flex; gap: 3rem; justify-content: center; flex-wrap: wrap;
-      margin-top: 3rem; padding-top: 3rem; border-top: 1px solid var(--border);
-    }
-    .req-item {
-      font-family: var(--font-mono); font-size: 0.66rem;
-      text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);
-      display: flex; align-items: center; gap: 0.6rem;
-    }
-    .req-item::before { content: '✓'; color: #28c940; }
-
-    /* Footer */
-    footer {
-      position: relative; z-index: 2; border-top: 1px solid var(--border);
-      padding: 5rem 0 3rem;
-    }
-    .footer-inner {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 2rem; max-width: 1300px; margin: 0 auto; padding: 0 3rem;
-    }
-    .footer-logo {
-      font-family: var(--font-title); font-size: 2.2rem; letter-spacing: 0.12em;
-      background: linear-gradient(90deg, var(--red), var(--orange));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-    }
-    .footer-links { display: flex; gap: 2.5rem; }
-    .footer-links a {
-      font-family: var(--font-mono); font-size: 0.62rem;
-      text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted);
-      text-decoration: none; transition: color 0.3s; cursor: none;
-    }
-    .footer-links a:hover { color: var(--muted2); }
-    .footer-copy { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.1em; color: var(--muted); }
-    .footer-note {
-      max-width: 1300px; margin: 2rem auto 0; padding: 2.5rem 3rem 0;
-      border-top: 1px solid var(--border);
-      font-family: var(--font-mono); font-size: 0.58rem; line-height: 1.8;
-      letter-spacing: 0.05em; color: var(--muted);
-    }
-
-    /* Modal */
-    .modal-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.88);
-      backdrop-filter: blur(20px); z-index: 1000;
-      display: flex; align-items: center; justify-content: center;
-      opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.5s, visibility 0.5s;
-    }
-    .modal-overlay.active { opacity: 1; visibility: visible; pointer-events: all; }
-    .modal {
-      background: var(--surface); border: 1px solid var(--border2);
-      border-radius: 36px; max-width: 650px; width: 93%;
-      max-height: 85vh; padding: 3.5rem 3rem 3rem;
-      overflow-y: auto; transform: scale(0.93) translateY(25px);
-      transition: transform 0.5s cubic-bezier(0.25,0.8,0.25,1);
-      scrollbar-width: thin; scrollbar-color: rgba(255,45,85,0.3) transparent;
-    }
-    .modal-overlay.active .modal { transform: scale(1) translateY(0); }
-    .modal-title { font-family: var(--font-title); font-size: 2.8rem; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
-    .modal-sub { font-family: var(--font-mono); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--red); margin-bottom: 2.5rem; }
-    .modal-body { font-size: 0.9rem; color: var(--muted2); line-height: 1.9; font-weight: 300; }
-    .modal-body p { margin-bottom: 1.1rem; }
-    .modal-body strong { color: var(--text); font-weight: 600; }
-    .modal-divider { height: 1px; background: var(--border); margin: 2rem 0; }
-    .modal-accept {
-      display: block; width: 100%; margin-top: 2.5rem;
-      background: linear-gradient(135deg, var(--red), var(--orange));
-      border: none; border-radius: 100px; color: #fff;
-      font-family: var(--font-body); font-weight: 700; font-size: 1.05rem;
-      padding: 1.1rem; cursor: none; transition: all 0.3s; letter-spacing: 0.04em;
-      box-shadow: 0 18px 45px rgba(255,45,85,0.4);
-    }
-    .modal-accept:hover { box-shadow: 0 25px 60px rgba(255,45,85,0.6); transform: translateY(-3px); }
-
-    /* Scroll reveal */
-    .reveal {
-      opacity: 0; transform: translateY(50px);
-      transition: opacity 0.8s ease, transform 0.8s ease;
-    }
-    .reveal.visible { opacity: 1; transform: translateY(0); }
-    .reveal-delay-1 { transition-delay: 0.12s; }
-    .reveal-delay-2 { transition-delay: 0.24s; }
-    .reveal-delay-3 { transition-delay: 0.36s; }
-    .reveal-delay-4 { transition-delay: 0.48s; }
-
-    @media (max-width: 1000px) {
-      nav { padding: 1rem 1.5rem; }
-      .nav-links { display: none; }
-      .container { padding: 0 1.5rem; }
-      .features-grid { grid-template-columns: 1fr; }
-      .steps-layout, .changelog-grid, .tech-layout, .faq-grid { grid-template-columns: 1fr; gap: 3rem; }
-      .steps-left { position: static; }
-      .version-card { position: static; }
-      .faq-intro p { position: static; }
-      .hero-stats { gap: 2rem; }
-      .download-inner { padding: 4rem 2rem; }
-      .footer-inner { flex-direction: column; text-align: center; }
-      .tech-row { grid-template-columns: 1fr; }
-    }
-    .steps-layout > *, .changelog-grid > *, .tech-layout > *, .faq-grid > * { min-width: 0; }
-    .section-title, .download-title, .step-content, .change-text { overflow-wrap: anywhere; }
-    .release-status { max-width: 620px; margin: 1.5rem auto 0; color: var(--muted2); font-size: 0.9rem; line-height: 1.7; }
-    .acc-body-inner a { color: var(--cyan); overflow-wrap: anywhere; }
-    .modal { position: relative; }
-    .modal-close { position: absolute; top: 14px; right: 18px; background: none; border: 0; color: var(--muted2); font-size: 1.8rem; cursor: pointer; }
-    :focus-visible { outline: 2px solid var(--cyan); outline-offset: 5px; }
-    @media (pointer: coarse) { body { cursor: auto; } #cursor, #cursor-ring { display: none; } }
-    @media (max-width: 480px) {
-      .hero-title { font-size: clamp(5rem, 25vw, 7rem); }
-      .section-title { font-size: clamp(1.8rem, 7.6vw, 2.5rem) !important; line-height: 1.1; }
-      .download-title { font-size: clamp(1.9rem, 8vw, 2.8rem); }
-      .hero-stats { gap: 1rem; }
-      .feature-card { padding: 2.5rem 1.5rem; }
-      .change-item { padding: 1.5rem 1.25rem; }
-      .acc-btn { gap: 1rem; }
-      .acc-body.open { max-height: 900px; }
-      .hero-cta, .hero-cta a { width: 100%; }
-      .download-inner .btn-primary, .download-inner .btn-ghost { padding: 1rem 1.25rem !important; width: 100%; }
-      .change-item { gap: 0.8rem; flex-wrap: wrap; }
-      .change-text { min-width: 0; flex: 1; }
-      .change-tag { margin-left: auto; }
-      .modal { padding: 2.5rem 1.5rem; }
-      .modal-title { font-size: 2rem; overflow-wrap: anywhere; }
-    }
-    .hero-caveat { max-width: 620px; color: var(--muted2); font-size: 0.9rem; line-height: 1.8; margin: 1.8rem auto 2rem; }
-    .feedback-section { padding: 5rem 0; }
-    .feedback-card { padding: clamp(1.5rem, 5vw, 3rem); border: 1px solid var(--border2); border-radius: var(--radius); background: var(--surface); }
-    .feedback-card p { max-width: 760px; color: var(--muted2); line-height: 1.8; }
-    .feedback-card .btn-ghost { margin: 1.5rem 0; }
-    .feedback-card .feedback-hint { font-size: 0.85rem; }
-    .hero-caveat a { color: var(--cyan); }
-    .evidence-card a, .checksum-panel a { color: var(--cyan); }
-    .evidence-card { text-align: left; }
-    .evidence-card h3 { font-size: 1.1rem; margin-bottom: 1rem; }
-    .evidence-card p { color: var(--muted2); line-height: 1.8; margin-bottom: 1rem; }
-    .checksum-panel { margin: 2.5rem auto 0; padding: 1.5rem; max-width: 760px; border: 1px solid var(--border2); border-radius: 16px; background: var(--surface); text-align: left; min-width: 0; }
-    .checksum-panel h3 { font-size: 1rem; }
-    .checksum-panel p { color: var(--muted2); line-height: 1.8; font-size: 0.9rem; margin: 1rem 0; }
-    .checksum { display: block; margin: 1rem 0; overflow-wrap: anywhere; font-family: var(--font-mono); color: var(--text); font-size: 0.85rem; user-select: all; }
-    .checksum-panel summary { cursor: pointer; margin-top: 1rem; color: var(--text); }
-    .checksum-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface2); padding: 1rem; border-radius: 8px; font-size: 0.85rem; }
-    .checksum-panel details { margin-bottom: 1rem; }
-    .acc-body.open { max-height: 1000px; }
-    @media (max-width: 480px) { .checksum-panel { padding: 1rem; } }
-  </style>
-  <noscript><style>.reveal { opacity: 1; transform: none; } body { cursor: auto; } #cursor, #cursor-ring { display: none; }</style></noscript>
+  <title>ArtoFIX 2.6 — локальный менеджер профилей браузера</title>
+  <meta name="description" content="ArtoFIX 2.6 — локальный менеджер профилей Chrome, Edge, Firefox и Яндекс Браузера: бинды, JSON-импорт и экспорт, настройки отпечатка, темы, логи и диагностика компонентов.">
+  <meta name="keywords" content="ArtoFIX 2.6, профили браузера, бинды, User-Agent, fingerprint, Electron, Python, Windows x64, SHA-256">
+  <meta name="google-site-verification" content="_2tqVBGbCaS8_JTJPkAKBOz2qfT7FskguJNe4me-5xE">
+  <meta name="theme-color" content="#f2f3f0" id="theme-color">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./script.js" defer></script>
 </head>
 <body>
-  <canvas id="bg-canvas"></canvas>
-  <div class="noise"></div>
-  <div id="mouse-gradient"></div>
-  <div id="cursor"></div>
-  <div id="cursor-ring"></div>
+  <a class="skip-link" href="#main">Перейти к содержанию</a>
 
-  <!-- Навигация -->
-  <nav>
-    <div class="nav-logo">ArtoFIX</div>
-    <div class="nav-links">
-      <a href="#features">Возможности</a>
-      <a href="#feedback">Обратная связь</a>
-      <a href="#how">Как начать</a>
-      <a href="#changelog">Что нового</a>
-      <a href="#faq">FAQ</a>
-    </div>
-    <div class="nav-badge">v2.5</div>
-  </nav>
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="i-logo" viewBox="0 0 64 64">
+      <path d="M32 5 54 13v18c0 14-8.2 24.3-22 30C18.2 55.3 10 45 10 31V13z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+      <g fill="currentColor" stroke="none">
+        <path d="m19 43 9-22h4l-9 22zM33 21h4l9 22h-4zM24 34h9v4h-9zM35 34h8v4h-8zM22 40h10v4H22zM35 40h9v4h-9z"/>
+      </g>
+    </symbol>
+    <symbol id="i-users" viewBox="0 0 24 24">
+      <circle cx="9" cy="8" r="3.2"/><path d="M3.5 19v-1.4a5.5 5.5 0 0 1 11 0V19zM16 5.3a3.2 3.2 0 0 1 0 6.1M17.4 14a4.8 4.8 0 0 1 3.1 4.5V19"/>
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1.5a7 7 0 0 1 14 0V20"/>
+    </symbol>
+    <symbol id="i-link" viewBox="0 0 24 24">
+      <path d="m9.5 14.5 5-5M7.5 16.5l-1.2 1.2a4 4 0 0 1-5.7-5.7l4-4a4 4 0 0 1 5.7 0M16.5 7.5l1.2-1.2a4 4 0 0 1 5.7 5.7l-4 4a4 4 0 0 1-5.7 0" transform="translate(1.2 0) scale(.9)"/>
+    </symbol>
+    <symbol id="i-file" viewBox="0 0 24 24">
+      <path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1zM14 3.8V8h4M8 12h8M8 16h5"/>
+    </symbol>
+    <symbol id="i-file-check" viewBox="0 0 24 24">
+      <path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1zM14 3.8V8h4"/><path d="m8 15 2.5 2.5L16 12"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5"/>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24">
+      <path d="M12 16V4m-4 4 4-4 4 4M5 15v5h14v-5"/>
+    </symbol>
+    <symbol id="i-import" viewBox="0 0 24 24">
+      <path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5"/>
+    </symbol>
+    <symbol id="i-export" viewBox="0 0 24 24">
+      <path d="M12 15V3m-4 4 4-4 4 4M5 15v5h14v-5"/>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3.2"/><path d="m19.2 13.8 1.2 1-.1 1.6-1.4 1.4-1.6-.1-1-1.2-1.5.6-.3 1.6h-2l-.3-1.6-1.5-.6-1 1.2-1.6.1-1.4-1.4-.1-1.6 1.2-1-.6-1.5-1.6-.3v-2l1.6-.3.6-1.5-1.2-1 .1-1.6 1.4-1.4 1.6.1 1 1.2 1.5-.6.3-1.6h2l.3 1.6 1.5.6 1-1.2 1.6-.1 1.4 1.4.1 1.6-1.2 1 .6 1.5 1.6.3v2l-1.6.3z" transform="translate(-1.1 0) scale(.95)"/>
+    </symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24">
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>
+    </symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24">
+      <path d="M12 3a9 9 0 1 0 0 18h1.3a2 2 0 0 0 1.4-3.4 1.6 1.6 0 0 1 1.1-2.8h1.6A3.6 3.6 0 0 0 21 11.2 8.5 8.5 0 0 0 12 3z"/><circle cx="7.7" cy="11" r=".8"/><circle cx="10.5" cy="7.2" r=".8"/><circle cx="15.1" cy="7.7" r=".8"/>
+    </symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3 20 6v6c0 5-3.2 8.2-8 10-4.8-1.8-8-5-8-10V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+      <rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12 4.5 4.5L19 7"/>
+    </symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>
+    </symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+    </symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>
+    </symbol>
+    <symbol id="i-browser" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M4.2 7.5l5.2 3M4.2 16.5l5.2-3M12 21v-6M19.8 16.5l-5.2-3M19.8 7.5l-5.2 3"/>
+    </symbol>
+    <symbol id="i-fingerprint" viewBox="0 0 24 24">
+      <path d="M4 10a8 8 0 0 1 16 0M7 13a5 5 0 0 1 10 0M10 16a2 2 0 0 1 4 0M4 14v2a8 8 0 0 0 2 5M7 17v2a5 5 0 0 0 1 2M12 18v3M17 13v3a8 8 0 0 1-1 4M20 10V8"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24">
+      <path d="M20 7v5h-5M4 17v-5h5M6.1 8a7 7 0 0 1 11.8-1L20 12M4 12l2.1 5a7 7 0 0 0 11.8-1"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+      <path d="M20.5 15.2A8.7 8.7 0 0 1 8.8 3.5 8.8 8.8 0 1 0 20.5 15.2z"/>
+    </symbol>
+    <symbol id="i-package" viewBox="0 0 24 24">
+      <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4.4 7.7 12 12l7.6-4.3M12 12v9M8 5.2l8 4.5"/>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24">
+      <path d="M4 12h15M14 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="i-external" viewBox="0 0 24 24">
+      <path d="M14 4h6v6M20 4l-9 9M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/>
+    </symbol>
+    <symbol id="i-github" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.6 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/>
+    </symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M3 5.5 10.5 4v7.5H3zM12 3.7 21 2.5v9H12zM3 13h7.5V21L3 19.5zM12 13h9v9l-9-1.3z"/>
+    </symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24">
+      <path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>
+    </symbol>
+    <symbol id="i-code" viewBox="0 0 24 24">
+      <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>
+    </symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24">
+      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.5"/>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <path d="M4 7h16M4 12h16M4 17h16"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24">
+      <path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+    </symbol>
+  </svg>
 
-  <!-- Hero -->
-  <section class="hero">
-    <div class="hero-tag">ArtoFIX 2.5 · Новые возможности</div>
-    <h1 class="hero-title">
-      <span class="line1">ARTO</span>
-      <span class="line2" data-text="FIX">FIX</span>
-    </h1>
-    <p class="hero-sub">
-      <strong>Zapret, профили браузера и бинды</strong> в одном приложении.
-      Настраивайте подключение, запускайте сайты и приложения,
-      выбирайте оформление под себя.
-    </p>
-    <div class="hero-cta">
-      <a href="https://github.com/Artins200/ArtoFIX-2.5/releases/download/2.5.2/ArtoFix.2.5.rar" id="download-link" class="btn-primary">
-        <span class="liquid"></span>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v8M4 7l4 4 4-4M2 12h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>Скачать архив · 2.5.2</span>
+  <header class="titlebar">
+    <div class="shell titlebar-inner">
+      <a class="brand" href="#top" aria-label="ArtoFIX 2.6 — к началу страницы">
+        <span class="brand-mark"><svg class="icon brand-icon" aria-hidden="true"><use href="#i-logo"/></svg></span>
+        <span class="brand-name">ARTOFIX</span>
+        <span class="version-badge">2.6</span>
       </a>
-      <a href="#features" class="btn-ghost">
-        <span class="liquid"></span>
-        Смотреть возможности →
-      </a>
-    </div>
-    <p class="hero-caveat">ArtoFIX развивается: отдельные функции ещё дорабатываются. Если что-то не работает — <a href="#feedback">сообщите автору</a>.</p>
-    <div class="scroll-hint">
-      <span>Scroll</span>
-      <div class="scroll-line"></div>
-    </div>
-  </section>
 
-  <!-- Marquee -->
-  <div class="marquee-section">
-    <div class="marquee-track" id="marquee">
-      <span class="marquee-item">Управление Zapret</span>
-      <span class="marquee-item">Профили браузера</span>
-      <span class="marquee-item">Страна отпечатка</span>
-      <span class="marquee-item">Настройки отпечатка</span>
-      <span class="marquee-item">Обновление Zapret</span>
-      <span class="marquee-item">Zapret Integration</span>
-      <span class="marquee-item">Отдельные данные профилей</span>
-      <span class="marquee-item">Бинды приложений</span>
-      <span class="marquee-item">Консоль «Классика»</span>
-      <span class="marquee-item">GitHub Releases</span>
-      <!-- дубликат для бесшовной анимации -->
-      <span class="marquee-item">Управление Zapret</span>
-      <span class="marquee-item">Профили браузера</span>
-      <span class="marquee-item">Страна отпечатка</span>
-      <span class="marquee-item">Настройки отпечатка</span>
-      <span class="marquee-item">Обновление Zapret</span>
-      <span class="marquee-item">Zapret Integration</span>
-      <span class="marquee-item">Отдельные данные профилей</span>
-      <span class="marquee-item">Бинды приложений</span>
-      <span class="marquee-item">Консоль «Классика»</span>
-      <span class="marquee-item">GitHub Releases</span>
-    </div>
-  </div>
+      <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Открыть меню">
+        <svg class="icon" aria-hidden="true"><use id="menu-icon" href="#i-menu"/></svg>
+      </button>
 
-  <!-- Возможности -->
-  <section class="features-section" id="features">
-    <div class="container">
-      <div class="features-header reveal">
-        <div class="section-label">Возможности</div>
-        <h2 class="section-title">ВОЗМОЖНОСТИ<br>ПРИЛОЖЕНИЯ</h2>
-        <p>Управление Zapret, отдельные профили и быстрый запуск сайтов и приложений — из одного окна. В версии 2.5 добавлены новые настройки и способы управления.</p>
-      </div>
-      <div class="features-grid reveal">
-        <div class="feature-card">
-          <div class="feature-icon">🛡</div>
-          <h3>Автозапуск Zapret</h3>
-          <p>При включённом «Авто-обходе» выбор страны профиля и запуск бинда с обходом вызывают запуск Zapret. Переключатель позволяет управлять этим поведением из интерфейса.</p>
-          <div class="feature-num">01</div>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">👤</div>
-          <h3>Отдельные профили браузера</h3>
-          <p>Для каждого профиля доступны отдельные данные браузера, настройки и собственный прокси. Параметры отпечатка привязаны к профилю, а предпросмотр помогает проверить выбранную конфигурацию.</p>
-          <div class="feature-num">02</div>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🌍</div>
-          <h3>Выбор страны отпечатка</h3>
-          <p>Настраивайте часовой пояс, язык и геолокацию профиля выбором страны. Эти параметры относятся к отпечатку браузера; подключение через собственный прокси задаётся отдельно.</p>
-          <div class="feature-num">03</div>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🔗</div>
-          <h3>Бинды сайтов и приложений</h3>
-          <p>Сохраняйте сайты и приложения для запуска из окна или трея. Поддерживаются steam://, tg://, discord:// и пути к установленным приложениям и ярлыкам .exe, .lnk, .url.</p>
-          <div class="feature-num">04</div>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🧠</div>
-          <h3>Сетевые проверки и настройки DNS</h3>
-          <p>Раздел «Чебурнет» объединяет проверки доступности адресов и настройки DNS. Команды warp test и warp fix доступны также во вкладке «Классика».</p>
-          <div class="feature-num">05</div>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🎨</div>
-          <h3>Интерфейс под вас</h3>
-          <p>Выбирайте тему, акцентные цвета и масштаб интерфейса. Скругление и прозрачность окна настраиваются отдельно, а выбранные параметры сохраняются в конфигурации.</p>
-          <div class="feature-num">06</div>
-        </div>
+      <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
+        <a href="#features">Возможности</a>
+        <a href="#architecture">Архитектура</a>
+        <a href="#how">Как начать</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Включить тёмную тему" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use id="theme-icon" href="#i-moon"/></svg>
+          <span id="theme-label">Тёмная</span>
+        </button>
+        <a class="button button-small button-secondary header-github" href="https://github.com/Artins200/ArtoFIX-2.6" target="_blank" rel="noopener noreferrer">
+          <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+          <span>GitHub</span>
+        </a>
       </div>
     </div>
-  </section>
+  </header>
 
-  <div class="glow-divider"></div>
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span>Локальный менеджер профилей / Windows x64</div>
+          <h1>Профили браузера<br><span>в одном окне.</span></h1>
+          <p class="hero-lead"><strong>ArtoFIX 2.6</strong> объединяет профили, быстрые бинды, настройки браузера и диагностику в спокойном локальном рабочем пространстве.</p>
+          <div class="hero-actions">
+            <a href="https://github.com/Artins200/ArtoFIX-2.6/releases/download/ArtoFIX-2.6/Arto-Fix.2.6.rar" id="download-link" class="button button-primary">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+              <span>Скачать ArtoFIX 2.6</span>
+            </a>
+            <a class="button button-secondary" href="#features">
+              <span>Смотреть возможности</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+            </a>
+          </div>
+          <div class="hero-meta" role="group" aria-label="Технологии и формат данных">
+            <span><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>Electron + Python</span>
+            <span><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Локальные данные</span>
+            <span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>JSON</span>
+          </div>
+        </div>
 
-  <section class="feedback-section" id="feedback">
-    <div class="container">
-      <div class="feedback-card reveal">
-        <div class="section-label">Обратная связь</div>
-        <h2 class="section-title">ДЕЛАЕМ ARTOFIX<br>ЛУЧШЕ ВМЕСТЕ</h2>
-        <p>Приложение находится в доработке. Если какая-то функция работает не так, как ожидается, или у вас есть идея для улучшения — напишите автору. Ваши сообщения помогают находить ошибки и выбирать, что улучшать дальше.</p>
-        <a href="https://github.com/Artins200/ArtoFIX-2.5/issues" target="_blank" rel="noopener noreferrer" class="btn-ghost">Сообщить автору →</a>
-        <p class="feedback-hint">Укажите версию ArtoFIX и Windows, опишите проблему и шаги её повторения. Перед отправкой скриншотов или логов уберите личные данные.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Как это работает -->
-  <section class="how-section" id="how">
-    <div class="container">
-      <div class="section-label reveal">Как это работает</div>
-      <h2 class="section-title reveal">КАК НАЧАТЬ<br>ПОЛЬЗОВАТЬСЯ</h2>
-      <div class="steps-layout">
-        <div class="steps-left reveal">
-          <div class="steps-visual">
-            <div class="terminal">
-              <div class="terminal-bar">
-                <div class="t-dot r"></div><div class="t-dot y"></div><div class="t-dot g"></div>
-                <div class="terminal-title">«Классика» · пример команд</div>
+        <div class="preview-wrap">
+          <div class="app-preview" role="img" aria-label="Схема интерфейса ArtoFIX 2.6: боковое меню, поиск профилей, импорт, экспорт и карточки профилей">
+            <div class="preview-titlebar">
+              <div class="preview-brand">
+                <svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg>
+                <span>ARTOFIX</span>
+                <span class="preview-version">2.6</span>
               </div>
-              <div class="terminal-body">
-                <div class="t-line"><span class="t-prompt">❯ version</span></div>
-                <div class="t-line"><span class="t-out">  ArtoFIX 2.5</span></div>
-                <div class="t-line"><span class="t-prompt">❯ mkprofile work</span></div>
-                <div class="t-line"><span class="t-info">  → Новый профиль: work</span></div>
-                <div class="t-line"><span class="t-prompt">❯ country work DE</span></div>
-                <div class="t-line"><span class="t-info">  → Страна профиля: Германия</span></div>
-                <div class="t-line"><span class="t-warn">  → Страна отпечатка не меняет IP</span></div>
-                <div class="t-line"><span class="t-prompt">❯ preview work</span></div>
-                <div class="t-line"><span class="t-info">  → Предпросмотр параметров профиля</span></div>
-                <div class="t-line"><span class="t-prompt">❯ warp test</span></div>
-                <div class="t-line"><span class="t-info">  → Проверка доступности адресов</span></div>
-                <div class="t-line"><span class="t-prompt">❯ help</span></div>
+              <span class="window-controls" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <div class="preview-layout">
+              <aside class="preview-sidebar">
+                <span class="preview-nav-label">Меню</span>
+                <span class="preview-nav is-active"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Аккаунты</span>
+                <span class="preview-nav"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>Бинды</span>
+                <span class="preview-nav-label">Система</span>
+                <span class="preview-nav"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg>Внешний вид</span>
+                <span class="preview-nav"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Конфигурация</span>
+                <span class="preview-nav"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>Логи</span>
+                <span class="preview-nav"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>Компоненты</span>
+              </aside>
+              <div class="preview-content">
+                <div class="preview-heading">
+                  <span class="preview-heading-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span>
+                  <strong>Аккаунты</strong>
+                  <span class="preview-heading-line"></span>
+                </div>
+                <div class="preview-toolbar">
+                  <span class="preview-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Поиск профилей</span>
+                  <span class="preview-mini-button"><svg class="icon" aria-hidden="true"><use href="#i-import"/></svg>Импорт</span>
+                  <span class="preview-mini-button"><svg class="icon" aria-hidden="true"><use href="#i-export"/></svg>Экспорт</span>
+                </div>
+                <div class="preview-profiles">
+                  <div class="preview-profile">
+                    <span class="browser-tile">CH</span>
+                    <div class="preview-profile-copy"><strong>work</strong><small>Chrome / Europe/Berlin</small><span class="region-badge">DE</span></div>
+                    <svg class="icon profile-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+                  </div>
+                  <div class="preview-profile">
+                    <span class="browser-tile">FF</span>
+                    <div class="preview-profile-copy"><strong>personal</strong><small>Firefox / America/New_York</small><span class="region-badge">US</span></div>
+                    <svg class="icon profile-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+                  </div>
+                  <div class="preview-profile">
+                    <span class="browser-tile">ED</span>
+                    <div class="preview-profile-copy"><strong>research</strong><small>Edge / автоматический регион</small><span class="region-badge">AUTO</span></div>
+                    <svg class="icon profile-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+                  </div>
+                </div>
+                <div class="preview-add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Создать профиль</div>
               </div>
             </div>
           </div>
-        </div>
-        <div class="steps-right">
-          <div class="steps-list">
-            <div class="step-item reveal"><div class="step-num">01</div><div class="step-content"><h3>Скачайте архив и сверьте хеш</h3><p>Скачайте ArtoFix.2.5.rar из релиза 2.5.2 и распакуйте архив. При желании сверьте контрольную сумму SHA-256 — инструкция есть в разделе скачивания.</p></div></div>
-            <div class="step-item reveal"><div class="step-num">02</div><div class="step-content"><h3>Пройдите первоначальную настройку</h3><p>Следуйте подсказкам мастера: он проверяет окружение и предлагает установить необходимые зависимости. Для некоторых действий нужны интернет и права администратора.</p></div></div>
-            <div class="step-item reveal"><div class="step-num">03</div><div class="step-content"><h3>Создайте профиль и выберите страну</h3><p>Задайте имя, браузер и страну профиля. Посмотрите выбранные параметры в предпросмотре и при необходимости укажите собственный прокси.</p></div></div>
-            <div class="step-item reveal"><div class="step-num">04</div><div class="step-content"><h3>Добавьте бинды и включите обход</h3><p>Сохраните сайт или приложение для быстрого запуска. Включите «Авто-обход», чтобы запускать Zapret вместе с биндом, которому нужен обход.</p></div></div>
-            <div class="step-item reveal"><div class="step-num">05</div><div class="step-content"><h3>Настройте управление и внешний вид</h3><p>Выберите тему, цвета и масштаб. Для управления через команды откройте вкладку «Классика» и введите help, чтобы посмотреть доступные действия.</p></div></div>
-
-          </div>
+          <p class="preview-caption"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Схема рабочего пространства ArtoFIX 2.6</p>
         </div>
       </div>
-    </div>
-  </section>
 
-  <div class="glow-divider"></div>
+      <div class="shell hero-facts" role="group" aria-label="Коротко о версии 2.6">
+        <div class="hero-fact"><strong>4</strong><span>браузера</span><small>Chrome, Edge, Firefox, Яндекс</small></div>
+        <div class="hero-fact"><strong>40</strong><span>регионов</span><small>Локаль, часовой пояс и геопараметры</small></div>
+        <div class="hero-fact"><strong>JSON</strong><span>импорт и экспорт</span><small>Конфигурации профилей и бинды</small></div>
+        <div class="hero-fact"><strong>2</strong><span>темы</span><small>Светлая и тёмная</small></div>
+      </div>
+    </section>
 
-  <!-- Changelog -->
-  <section class="changelog-section" id="changelog">
-    <div class="container">
-      <div class="section-label reveal">Changelog</div>
-      <h2 class="section-title reveal">ЧТО НОВОГО<br>В ВЕРСИИ 2.5</h2>
-      <div class="changelog-grid">
-        <div class="version-card reveal">
-          <div class="version-num">2.5</div>
-          <div class="version-date">Обновление возможностей</div>
-          <div class="version-badge">Архив в релизе 2.5.2</div>
-          <div class="version-divider"></div>
-          <div class="version-stat"><div class="version-stat-label">Основные изменения</div><div class="version-stat-val">8 направлений</div></div>
-          <div class="version-stat"><div class="version-stat-label">Платформа</div><div class="version-stat-val">Windows 10 / 11</div></div>
-          <div class="version-stat"><div class="version-stat-label">Архитектура</div><div class="version-stat-val">x64</div></div>
-          <div class="version-stat"><div class="version-stat-label">Runtime</div><div class="version-stat-val">Node.js / Electron</div></div>
+    <section class="section features-section" id="features">
+      <div class="shell">
+        <div class="section-heading">
+          <div class="section-kicker">Возможности версии 2.6</div>
+          <h2>Настройте профиль под задачу</h2>
+          <p>От создания отдельного браузерного профиля до сохранённого запуска сайта или приложения — основные инструменты собраны в одном интерфейсе.</p>
         </div>
-        <div class="changes-list reveal">
-          <div class="change-item"><div class="change-icon ci-new">🌍</div><div class="change-text"><h4>Автозапуск при выборе страны</h4><p>Добавлены запуск Zapret при выборе страны профиля и переключатель «Авто-обход» для управления этой функцией.</p></div><div class="change-tag ct-new">New</div></div>
-          <div class="change-item"><div class="change-icon ci-fix">🔗</div><div class="change-text"><h4>Обработка биндов приложений</h4><p>Обновлены проверка ссылок и запуск приложений из окна и трея. Добавлена поддержка путей к приложениям и ярлыкам.</p></div><div class="change-tag ct-fix">Fix</div></div>
-          <div class="change-item"><div class="change-icon ci-improve">🧬</div><div class="change-text"><h4>Параметры отпечатка профиля</h4><p>Добавлены привязка параметров к профилю, выбор страны и предпросмотр конфигурации браузера.</p></div><div class="change-tag ct-improve">Improve</div></div>
-          <div class="change-item"><div class="change-icon ci-improve">🧠</div><div class="change-text"><h4>Браузерные API</h4><p>Дополнена эмуляция браузерных API, плагинов, фокуса и видимости страницы. Работа с профилями продолжает дорабатываться.</p></div><div class="change-tag ct-improve">Improve</div></div>
-          <div class="change-item"><div class="change-icon ci-new">📡</div><div class="change-text"><h4>Сетевые инструменты</h4><p>Команды warp test и warp fix позволяют проверять доступность адресов и настраивать DNS/DoH в Windows.</p></div><div class="change-tag ct-new">New</div></div>
-          <div class="change-item"><div class="change-icon ci-new">⌨</div><div class="change-text"><h4>Консоль «Классика»</h4><p>Управление профилями, Zapret, сетевыми проверками и логами через команды. Список доступных действий открывается командой help.</p></div><div class="change-tag ct-new">New</div></div>
-          <div class="change-item"><div class="change-icon ci-improve">🎨</div><div class="change-text"><h4>Настройки внешнего вида</h4><p>Обновлены обработка цветов и масштабирование. Добавлены скругление, прозрачность окна и сохранение параметров.</p></div><div class="change-tag ct-improve">Improve</div></div>
-          <div class="change-item"><div class="change-icon ci-security">🛡</div><div class="change-text"><h4>Мастер первоначальной настройки</h4><p>Проверка окружения, запросы подтверждения установки зависимостей и проверки входных данных в оболочке Electron.</p></div><div class="change-tag ct-security">Security</div></div>
 
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-number">01</span>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span>
+            <h3>Профили и браузеры</h3>
+            <p>Создавайте и удаляйте профили, ищите по имени, браузеру, заметке или региону. Для каждого профиля задаются браузер, прокси и собственные параметры запуска.</p>
+            <div class="card-tags"><span>Chrome</span><span>Edge</span><span>Firefox</span><span>Яндекс</span></div>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-number">02</span>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></span>
+            <h3>Быстрые бинды</h3>
+            <p>Сохраняйте сайты и приложения с выбранным профилем и браузером. Поддерживаются HTTP(S), steam://, tg://, discord:// и локальные файлы .exe, .lnk, .url.</p>
+            <div class="card-tags"><span>Окно</span><span>Трей</span><span>Профиль</span></div>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-number">03</span>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-file-check"/></svg></span>
+            <h3>JSON-импорт и экспорт</h3>
+            <p>Переносите конфигурации профилей и бинды в структурированном JSON. Файл проверяется до записи, существующие профили сохраняются, повторы и конфликты ID обрабатываются отдельно.</p>
+            <div class="card-tags"><span>Валидация</span><span>Слияние</span><span>До 4 МБ</span></div>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-number">04</span>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-fingerprint"/></svg></span>
+            <h3>Согласованные параметры</h3>
+            <p>User-Agent и Client Hints, экран, часовой пояс, язык, WebGL, Canvas, аудио, шрифты и аппаратные параметры собираются в единый профиль. Предпросмотр показывает конфигурацию и проверяет её согласованность.</p>
+            <div class="card-tags"><span>Стабильность</span><span>Предпросмотр</span><span>Новый отпечаток</span></div>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-number">05</span>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg></span>
+            <h3>Интерфейс под себя</h3>
+            <p>Переключайте светлую и тёмную темы, выбирайте два акцентных цвета, масштаб интерфейса, скругление и прозрачность окна. Для фона можно добавить собственное изображение.</p>
+            <div class="card-tags"><span>2 темы</span><span>2 акцента</span><span>Масштаб</span></div>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-number">06</span>
+            <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg></span>
+            <h3>Логи и компоненты</h3>
+            <p>Журнал запусков фильтруется по браузеру и типу сообщения. Раздел компонентов проверяет Python, pip, Selenium, браузеры и драйверы, показывает прогресс и помогает установить зависимости.</p>
+            <div class="card-tags"><span>Фильтры</span><span>Диагностика</span><span>Установка</span></div>
+          </article>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <div class="glow-divider"></div>
-
-  <!-- Tech -->
-  <section class="tech-section">
-    <div class="container">
-      <div class="section-label reveal">Технологии</div>
-      <h2 class="section-title reveal">ПОД КАПОТОМ</h2>
-      <div class="tech-layout">
-        <div class="tech-cards reveal">
-          <div class="tech-row">
-            <div class="tech-card"><div class="tech-card-icon">⚙️</div><h4>Zapret Engine</h4><p>Интеграция с Zapret для управления обходом DPI. Запуск, остановка и обновление компонентов доступны через приложение.</p></div>
-            <div class="tech-card"><div class="tech-card-icon">🧬</div><h4>Fingerprint Identity</h4><p>Модуль параметров отпечатка: User-Agent, данные экрана, локаль и другие настройки браузерного профиля.</p></div>
-          </div>
-          <div class="tech-row">
-            <div class="tech-card"><div class="tech-card-icon">🌐</div><h4>Профили браузера</h4><p>Отдельные данные браузера и конфигурации профилей. Для каждого можно задать параметры подключения и отпечатка.</p></div>
-            <div class="tech-card"><div class="tech-card-icon">📦</div><h4>Electron + Python</h4><p>Интерфейс на Electron и Python-движок для управления браузером. Мастер настройки помогает подготовить зависимости.</p></div>
-          </div>
-          <div class="tech-row">
-            <div class="tech-card"><div class="tech-card-icon">🔗</div><h4>GitHub Releases</h4><p>Проверка и загрузка обновлений Zapret через GitHub. Новые версии самого приложения публикуются в разделе Releases.</p></div>
-            <div class="tech-card"><div class="tech-card-icon">⌨</div><h4>Команды интерфейса</h4><p>Вкладка «Классика» объединяет команды для профилей, запуска браузера, сетевых настроек и просмотра логов.</p></div>
-          </div>
-        </div>
-        <div class="tech-aside reveal reveal-delay-2">
-          <div class="tech-stat-card evidence-card"><h3>Код доступен для изучения</h3><p>Исходники и история изменений доступны на GitHub. Там же можно обсудить работу приложения и предложить улучшение.</p><a href="https://github.com/Artins200/ArtoFIX-2.5" target="_blank" rel="noopener noreferrer">Открыть исходники →</a></div>
-          <div class="tech-stat-card evidence-card"><h3>Есть идея для улучшения?</h3><p>Расскажите, какой функции вам не хватает или что хотелось бы сделать удобнее.</p><a href="#feedback">Поделиться с автором →</a></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <div class="glow-divider"></div>
-
-  <!-- FAQ -->
-  <section class="faq-section" id="faq">
-    <div class="container">
-      <div class="faq-grid">
-        <div class="faq-intro reveal">
-          <div class="section-label">FAQ</div>
-          <h2 class="section-title" style="font-size:clamp(2.5rem,4.5vw,3.8rem)">ЧАСТО ЗАДАВАЕМЫЕ<br>ВОПРОСЫ</h2>
-          <p>Коротко о настройке, обновлениях и обратной связи. Если остались вопросы — напишите автору на GitHub.</p>
-        </div>
-        <div class="accordion reveal">
-          <div class="acc-item"><button class="acc-btn" aria-expanded="false">Что делать, если что-то не работает?<span class="acc-icon" aria-hidden="true">+</span></button><div class="acc-body"><div class="acc-body-inner">ArtoFIX находится в доработке, поэтому отдельные функции могут работать не так, как ожидается. <a href="https://github.com/Artins200/ArtoFIX-2.5/issues" target="_blank" rel="noopener noreferrer">Сообщите автору</a>: укажите версию приложения и Windows, опишите, что произошло и как повторить проблему. Это поможет разобраться. Перед отправкой логов уберите личные данные.</div></div></div>
-          <div class="acc-item"><button class="acc-btn" aria-expanded="false">Почему сайт может не открываться с обходом?<span class="acc-icon" aria-hidden="true">+</span></button><div class="acc-body"><div class="acc-body-inner">Работа обхода зависит от провайдера, настроек и доступности сервиса. Проверьте, запущен ли Zapret, и посмотрите сообщения в логах. Если проблема сохраняется, отправьте автору описание — такие примеры помогают дорабатывать приложение.</div></div></div>
-          <div class="acc-item"><button class="acc-btn" aria-expanded="false">Выбор страны меняет IP?<span class="acc-icon" aria-hidden="true">+</span></button><div class="acc-body"><div class="acc-body-inner">Выбор страны настраивает язык, часовой пояс и геолокацию профиля, но <strong>не меняет IP</strong>. Для подключения через другую страну можно отдельно настроить собственный прокси.</div></div></div>
-          <div class="acc-item"><button class="acc-btn" aria-expanded="false">Для чего нужны команды WARP?<span class="acc-icon" aria-hidden="true">+</span></button><div class="acc-body"><div class="acc-body-inner">В текущей версии warp test проверяет TCP-доступность адресов, а warp fix настраивает DNS/DoH в Windows. Эти команды относятся к сетевой диагностике и настройке DNS, а не к созданию WARP-туннеля.</div></div></div>
-          <div class="acc-item"><button class="acc-btn" aria-expanded="false">Как использовать профили браузера?<span class="acc-icon" aria-hidden="true">+</span></button><div class="acc-body"><div class="acc-body-inner">Создайте профиль, выберите браузер и нужные параметры, затем добавьте бинд для запуска. Отдельные профили помогают разделять данные и настройки. Используйте их с учётом правил сервисов: подмена отпечатка не гарантирует анонимность или отсутствие капчи.</div></div></div>
-          <div class="acc-item"><button class="acc-btn" aria-expanded="false">Где скачать и как обновлять?<span class="acc-icon" aria-hidden="true">+</span></button><div class="acc-body"><div class="acc-body-inner">Кнопки на сайте ведут на <strong>ArtoFix.2.5.rar из релиза 2.5.2</strong>. Новые версии приложения можно найти в GitHub Releases. Обновление компонентов Zapret доступно отдельно в приложении.</div></div></div>
-          <div class="acc-item"><button class="acc-btn" aria-expanded="false">Какая система нужна?<span class="acc-icon" aria-hidden="true">+</span></button><div class="acc-body"><div class="acc-body-inner">Проект ориентирован на <strong>Windows 10/11 x64</strong>. Мастер первоначальной настройки помогает проверить зависимости. Для сетевых операций могут потребоваться права администратора; перед изменением DNS сохраните текущие параметры подключения.</div></div></div>
-
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <div class="glow-divider"></div>
-
-  <!-- Download -->
-  <section class="download-section" id="download">
-    <div class="container">
-      <div class="download-inner reveal">
-        <div class="section-label" style="justify-content:center">Файл и контрольная сумма</div>
-        <h2 class="download-title">СКАЧАЙТЕ<br>ARTOFIX 2.5</h2>
-        <p class="download-sub">ArtoFix.2.5.rar · релиз 2.5.2 · 86 462 032 байта (≈82,5 МиБ). Это RAR-архив, его нужно распаковать. Ссылка ведёт на файл в GitHub Releases.</p>
-        <div class="platform-badges">
-          <span class="platform-badge">🪟 Windows 10</span>
-          <span class="platform-badge">🪟 Windows 11</span>
-          <span class="platform-badge">⚡ Windows x64</span>
-          <span class="platform-badge">📦 RAR-архив</span>
-        </div>
-        <div style="display:flex;gap:1.2rem;justify-content:center;flex-wrap:wrap">
-          <a href="https://github.com/Artins200/ArtoFIX-2.5/releases/download/2.5.2/ArtoFix.2.5.rar" id="download-link-2" class="btn-primary" style="font-size:1.15rem;padding:1.3rem 3.2rem">
-            <span class="liquid"></span>
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2v10M4 8l5 5 5-5M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>Скачать архив · 2.5.2</span>
-          </a>
-          <a href="https://github.com/Artins200/ArtoFIX-2.5" target="_blank" rel="noopener noreferrer" class="btn-ghost" style="font-size:1.15rem;padding:1.3rem 2.8rem">
-            <span class="liquid"></span>
-            GitHub →
+    <section class="section architecture-section" id="architecture">
+      <div class="shell architecture-grid">
+        <div class="section-heading architecture-heading">
+          <div class="section-kicker">Сильные стороны</div>
+          <h2>Продуманная локальная архитектура</h2>
+          <p>ArtoFIX разделяет интерфейс и системные действия, проверяет входные данные и сохраняет конфигурацию предсказуемым образом.</p>
+          <a class="text-link" href="https://github.com/Artins200/ArtoFIX-2.6" target="_blank" rel="noopener noreferrer">
+            <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+            <span>Изучить исходный код</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
           </a>
         </div>
-        <p class="release-status">Архив размещён в GitHub Releases. После скачивания распакуйте его и следуйте подсказкам приложения.</p>
-        <div class="checksum-panel">
-          <h3>SHA-256 для ArtoFix.2.5.rar</h3>
-          <code class="checksum" id="download-sha256">5e3f4c3c7fd58b1c72bdf42ad1e94a030433ccc9dade10d70d893572c0161248</code>
-          <p>Контрольная сумма помогает убедиться, что архив скачался без изменений. SHA-256 относится к этому файлу и не заменяет проверку антивирусом.</p>
-          <details>
-            <summary>Как проверить файл в Windows</summary>
-            <p>Откройте PowerShell в папке со скачанным архивом и выполните:</p>
-            <pre><code>Get-FileHash -LiteralPath ".\ArtoFix.2.5.rar" -Algorithm SHA256</code></pre>
-            <p>Сравните поле Hash с суммой выше: регистр букв не важен. Если сумма отличается, скачайте архив заново со страницы релиза и повторите проверку перед запуском.</p>
+
+        <div class="principle-list">
+          <article class="principle-card">
+            <span class="principle-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
+            <div><h3>Локальные данные и изолированный интерфейс</h3><p>Профили и настройки хранятся на устройстве. Renderer работает в песочнице с context isolation, а системные действия доступны через ограниченный preload API.</p></div>
+          </article>
+          <article class="principle-card">
+            <span class="principle-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+            <div><h3>Проверка на границах приложения</h3><p>URL, пути, имена профилей и JSON проверяются перед записью или запуском. Для браузера, Python и локальных приложений аргументы передаются отдельно, без формирования команды из сырого ввода.</p></div>
+          </article>
+          <article class="principle-card">
+            <span class="principle-icon"><svg class="icon" aria-hidden="true"><use href="#i-file-check"/></svg></span>
+            <div><h3>Целостность конфигурации</h3><p>Настройки записываются атомарно. Импорт сначала проверяет формат, поля, типы данных и размер файла, а затем аккуратно объединяет записи.</p></div>
+          </article>
+          <article class="principle-card">
+            <span class="principle-icon"><svg class="icon" aria-hidden="true"><use href="#i-fingerprint"/></svg></span>
+            <div><h3>Стабильные и проверяемые профили</h3><p>Параметры выводятся из имени профиля и ID установки. Для Chrome и Edge версия User-Agent сверяется с установленным браузером, а встроенная проверка ищет противоречия между параметрами.</p></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section how-section" id="how">
+      <div class="shell steps-layout">
+        <div>
+          <div class="section-heading">
+            <div class="section-kicker">Как начать</div>
+            <h2>От архива до первого запуска</h2>
+            <p>Четыре понятных шага помогают подготовить рабочее пространство и сохранить свои сценарии запуска.</p>
+          </div>
+          <div class="config-example">
+            <div class="config-example-header">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span>
+              <div><strong>Пример профиля</strong><small>work / Chrome</small></div>
+              <span class="region-badge">DE</span>
+            </div>
+            <div class="config-row"><span>Регион</span><code>Deutschland</code></div>
+            <div class="config-row"><span>Часовой пояс</span><code>Europe/Berlin</code></div>
+            <div class="config-row"><span>Язык</span><code>de-DE</code></div>
+            <div class="config-row"><span>Экран</span><code>1920x1080</code></div>
+            <div class="config-row"><span>Прокси</span><code>socks5://host:port</code></div>
+            <div class="config-example-footer"><svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg>Параметры сохраняются для профиля</div>
+          </div>
+        </div>
+
+        <ol class="steps-list">
+          <li class="step-item">
+            <span class="step-number">01</span>
+            <div><h3>Скачайте и распакуйте релиз</h3><p>Кнопка скачивания ведёт к фиксированному файлу <strong>Arto-Fix.2.6.rar</strong>. Перед распаковкой сверьте его SHA-256 с суммой на этой странице.</p></div>
+          </li>
+          <li class="step-item">
+            <span class="step-number">02</span>
+            <div><h3>Пройдите мастер настройки</h3><p>ArtoFIX проверит систему и предложит подготовить Python, Selenium, selenium-stealth, webdriver-manager и драйверы. Установка запускается после вашего подтверждения.</p></div>
+          </li>
+          <li class="step-item">
+            <span class="step-number">03</span>
+            <div><h3>Создайте профиль</h3><p>Укажите имя, браузер, регион и заметку. При необходимости добавьте прокси, затем настройте User-Agent, экран, язык, часовой пояс и параметры отпечатка.</p></div>
+          </li>
+          <li class="step-item">
+            <span class="step-number">04</span>
+            <div><h3>Сохраните бинд и запускайте</h3><p>Закрепите сайт или приложение за профилем, выберите оформление и открывайте сохранённые бинды из окна ArtoFIX или системного трея.</p></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section download-section" id="download">
+      <div class="shell">
+        <div class="download-card">
+          <div class="download-copy">
+            <div class="section-kicker">Релиз ArtoFIX-2.6</div>
+            <h2>Скачать ArtoFIX 2.6</h2>
+            <p>Фиксированный RAR-архив из официального релиза GitHub. Ссылка ведёт непосредственно к файлу, без переключения на другую версию.</p>
+            <div class="download-badges">
+              <span><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Windows x64</span>
+              <span><svg class="icon" aria-hidden="true"><use href="#i-package"/></svg>RAR-архив</span>
+              <span><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>SHA-256 указан</span>
+            </div>
+            <div class="download-actions">
+              <a href="https://github.com/Artins200/ArtoFIX-2.6/releases/download/ArtoFIX-2.6/Arto-Fix.2.6.rar" id="download-link-2" class="button button-primary">
+                <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+                <span>Скачать RAR / 218,6 МиБ</span>
+              </a>
+              <a class="button button-secondary" href="https://github.com/Artins200/ArtoFIX-2.6/releases/tag/ArtoFIX-2.6" target="_blank" rel="noopener noreferrer">
+                <span>Страница релиза</span>
+                <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+              </a>
+            </div>
+            <p class="file-meta"><strong>Arto-Fix.2.6.rar</strong><span>229 215 361 байт</span><span>Опубликован 18 декабря 2026</span></p>
+          </div>
+
+          <div class="checksum-box" id="checksum">
+            <div class="checksum-head">
+              <div><span class="checksum-label">Контрольная сумма</span><h3>SHA-256 архива</h3></div>
+              <button class="copy-button" id="copy-sha" type="button" aria-label="Скопировать SHA-256">
+                <svg class="icon" aria-hidden="true"><use id="copy-icon" href="#i-copy"/></svg>
+                <span id="copy-label">Копировать</span>
+              </button>
+            </div>
+            <code class="checksum-code" id="download-sha256">cc2a62315dafe0465574faec8310b9dcc7ec9b5c11845031cb48ec9d6b776b4f</code>
+            <p class="checksum-status" id="copy-status" aria-live="polite">Сумма относится к файлу Arto-Fix.2.6.rar из релиза ArtoFIX-2.6.</p>
+            <details class="verify-details">
+              <summary><span>Проверить файл в PowerShell</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+              <div class="verify-body">
+                <p>Откройте PowerShell в папке со скачанным архивом и выполните:</p>
+                <pre><code>Get-FileHash -LiteralPath ".\Arto-Fix.2.6.rar" -Algorithm SHA256</code></pre>
+                <p>Сравните поле <strong>Hash</strong> с суммой выше. Регистр букв при сравнении не важен.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq-section" id="faq">
+      <div class="shell faq-layout">
+        <div class="section-heading faq-heading">
+          <div class="section-kicker">FAQ</div>
+          <h2>Коротко о ArtoFIX 2.6</h2>
+          <p>Формат профилей, поддерживаемые браузеры, перенос настроек и проверка загруженного архива.</p>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary><span>Что делает ArtoFIX 2.6?</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-answer">Это локальный менеджер браузерных профилей и сохранённых запусков. Программа помогает создавать профили, назначать им браузер и регион, настраивать параметры отпечатка, сохранять бинды, переносить конфигурации в JSON и следить за запусками через логи.</div>
           </details>
-          <a href="https://github.com/Artins200/ArtoFIX-2.5/releases/tag/2.5.2" target="_blank" rel="noopener noreferrer">Страница релиза 2.5.2 →</a>
-        </div>
-        <div class="download-requirements">
-          <span class="req-item">Windows 10 / 11</span>
-          <span class="req-item">Архитектура x64</span>
-          <span class="req-item">Проверьте зависимости</span>
-          <span class="req-item">Права администратора</span>
-          <span class="req-item">Исходники на GitHub</span>
+          <details class="faq-item">
+            <summary><span>Какие браузеры поддерживаются?</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-answer">В интерфейсе доступны Chrome, Microsoft Edge, Firefox и Яндекс Браузер. Для запуска используется локальный Python-движок на Selenium; раздел «Компоненты» помогает проверить и подготовить необходимые драйверы.</div>
+          </details>
+          <details class="faq-item">
+            <summary><span>Что сохраняется в JSON-экспорте?</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-answer">Профили и бинды экспортируются в отдельные файлы. Конфигурация профиля включает браузер, заметку, регион и метаданные прокси. Это удобно для переноса настроек ArtoFIX между установками и для хранения собственной конфигурации.</div>
+          </details>
+          <details class="faq-item">
+            <summary><span>Чем регион профиля отличается от прокси?</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-answer">Регион задаёт язык, часовой пояс и геопараметры браузера. Прокси настраивается отдельно в параметрах профиля и может использовать авторизацию. Оба набора настроек видны в конфигурации профиля.</div>
+          </details>
+          <details class="faq-item">
+            <summary><span>Где хранятся профили и настройки?</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-answer">В каталоге приложения: профили находятся в папке <code>profiles</code>, а конфигурация хранится в файлах <code>config.json</code>, <code>artofix_binds.json</code> и <code>artofix_settings.json</code>. Журнал запусков доступен в разделе «Логи».</div>
+          </details>
+          <details class="faq-item">
+            <summary><span>Как убедиться, что скачан правильный архив?</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+            <div class="faq-answer">Сверьте имя файла, размер 229 215 361 байт и SHA-256 из раздела <a href="#checksum">контрольной суммы</a>. В PowerShell для этого предназначена команда <code>Get-FileHash</code>.</div>
+          </details>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+  </main>
 
-  <!-- Footer -->
-  <footer>
-    <div class="footer-inner">
-      <div class="footer-logo">ArtoFIX</div>
-      <div class="footer-links">
-        <a href="https://github.com/Artins200/ArtoFIX-2.5" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="#faq">FAQ</a>
-        <a href="#changelog">Changelog</a>
-      </div>
-      <div class="footer-copy">© 2026 ArtoFIX · v2.5</div>
-    </div>
-    <div class="footer-note">
-      Используйте приложение с учётом законодательства и правил сервисов. Все торговые марки принадлежат их владельцам.
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <a class="brand footer-brand" href="#top" aria-label="ArtoFIX 2.6 — к началу страницы">
+        <span class="brand-mark"><svg class="icon brand-icon" aria-hidden="true"><use href="#i-logo"/></svg></span>
+        <span class="brand-name">ARTOFIX</span>
+        <span class="version-badge">2.6</span>
+      </a>
+      <nav class="footer-nav" aria-label="Навигация в подвале">
+        <a href="#features">Возможности</a>
+        <a href="#download">Скачать</a>
+        <a href="https://github.com/Artins200/ArtoFIX-2.6/issues" target="_blank" rel="noopener noreferrer">Обратная связь</a>
+      </nav>
+      <div class="footer-meta"><span>2026 ArtoFIX</span><span>Версия 2.6</span></div>
     </div>
   </footer>
-
-  <!-- Информация перед скачиванием -->
-  <div class="modal-overlay" id="license-modal" role="dialog" aria-modal="true" aria-labelledby="license-title" tabindex="-1">
-    <div class="modal">
-      <button class="modal-close" id="close-license" aria-label="Закрыть">×</button>
-      <div class="modal-title" id="license-title">Перед скачиванием</div>
-      <div class="modal-sub">Спасибо, что выбираете ArtoFIX</div>
-      <div class="modal-body">
-        <p><strong>ArtoFIX продолжает развиваться.</strong> Отдельные функции ещё дорабатываются. Если заметите ошибку или захотите предложить улучшение, сообщите автору через раздел «Обратная связь» на сайте.</p>
-        <p>Для некоторых сетевых действий нужны права администратора. Перед изменением DNS сохраните текущие параметры подключения. Контрольная сумма архива и инструкция проверки доступны в разделе скачивания.</p>
-      </div>
-      <div class="modal-divider"></div>
-      <p class="release-status">Архив размещён в GitHub Releases. После скачивания распакуйте его и следуйте подсказкам приложения.</p>
-      <button class="modal-accept" id="accept-license">Скачать архив 2.5.2</button>
-    </div>
-  </div>
-
-  <script>
-    (function() {
-      // Кастомный курсор
-      const cur = document.getElementById('cursor');
-      const ring = document.getElementById('cursor-ring');
-      let mx = 0, my = 0, rx = 0, ry = 0;
-      document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
-      function animateCursor() {
-        cur.style.left = (mx - 5) + 'px'; cur.style.top = (my - 5) + 'px';
-        rx += (mx - rx - 19) * 0.1; ry += (my - ry - 19) * 0.1;
-        ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
-        requestAnimationFrame(animateCursor);
-      }
-      animateCursor();
-      document.querySelectorAll('a, button').forEach(el => {
-        el.addEventListener('mouseenter', () => { ring.style.width='60px'; ring.style.height='60px'; ring.style.borderColor='rgba(255,45,85,0.8)'; });
-        el.addEventListener('mouseleave', () => { ring.style.width='38px'; ring.style.height='38px'; ring.style.borderColor='rgba(255,45,85,0.5)'; });
-      });
-
-      // Живой градиент за мышью
-      const mouseGrad = document.getElementById('mouse-gradient');
-      document.addEventListener('mousemove', e => {
-        mouseGrad.style.background = `radial-gradient(circle 320px at ${e.clientX}px ${e.clientY}px, rgba(255,45,85,0.14), transparent 70%), radial-gradient(circle 420px at 80% 20%, rgba(51,85,255,0.1), transparent 70%), radial-gradient(circle 280px at 20% 80%, rgba(153,51,255,0.08), transparent 70%)`;
-      });
-
-      // Canvas частицы
-      const canvas = document.getElementById('bg-canvas');
-      const ctx = canvas.getContext('2d');
-      let W, H, particles = [];
-      function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
-      window.addEventListener('resize', resize); resize();
-      for (let i = 0; i < 110; i++) {
-        particles.push({
-          x: Math.random() * 2300 - 700, y: Math.random() * 1500,
-          r: Math.random() * 2.2 + 0.3,
-          vx: (Math.random() - 0.5) * 0.18, vy: -Math.random() * 0.22 - 0.04,
-          alpha: Math.random() * 0.65 + 0.08,
-          color: Math.random() > 0.45 ? '#ff2d55' : '#3355ff'
-        });
-      }
-      function drawBg() {
-        ctx.clearRect(0, 0, W, H);
-        particles.forEach(p => {
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = p.color; ctx.globalAlpha = p.alpha; ctx.fill();
-          p.x += p.vx; p.y += p.vy;
-          if (p.y < -30) { p.y = H + 30; p.x = Math.random() * W; }
-          if (p.x < -30) p.x = W + 30;
-          if (p.x > W + 30) p.x = -30;
-        });
-        ctx.globalAlpha = 1;
-        requestAnimationFrame(drawBg);
-      }
-      drawBg();
-
-      // Scroll reveal
-      const reveals = document.querySelectorAll('.reveal');
-      const obs = new IntersectionObserver(entries => {
-        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
-      }, { threshold: 0.08 });
-      reveals.forEach(r => obs.observe(r));
-
-      // Counter animate
-      // Accordion FAQ
-      document.querySelectorAll('.acc-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const body = btn.nextElementSibling;
-          const isOpen = body.classList.contains('open');
-          document.querySelectorAll('.acc-body.open').forEach(b => { b.classList.remove('open'); b.previousElementSibling.classList.remove('open'); b.previousElementSibling.setAttribute('aria-expanded', 'false'); });
-          if (!isOpen) { body.classList.add('open'); btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
-        });
-      });
-
-      // Фиксированный файл: ссылка и опубликованный SHA-256 относятся к одному архиву.
-      const modal = document.getElementById('license-modal');
-      const accept = document.getElementById('accept-license');
-      const close = document.getElementById('close-license');
-      let trigger = null;
-
-      function closeModal() {
-        modal.classList.remove('active');
-        document.body.style.overflow = '';
-        if (trigger) trigger.focus();
-      }
-      ['download-link', 'download-link-2'].forEach(id => {
-        document.getElementById(id).addEventListener('click', e => {
-          e.preventDefault();
-          trigger = e.currentTarget;
-          modal.classList.add('active');
-          document.body.style.overflow = 'hidden';
-          close.focus();
-        });
-      });
-      accept.addEventListener('click', () => {
-        closeModal();
-        const a = document.createElement('a');
-        a.href = trigger.href;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        document.body.appendChild(a); a.click(); a.remove();
-      });
-      close.addEventListener('click', closeModal);
-      modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
-      modal.addEventListener('keydown', e => {
-        if (e.key === 'Escape') closeModal();
-        if (e.key === 'Tab') {
-          if (e.shiftKey && document.activeElement === close) { e.preventDefault(); accept.focus(); }
-          else if (!e.shiftKey && document.activeElement === accept) { e.preventDefault(); close.focus(); }
-        }
-      });
-    })();
-  </script>
 </body>
 </html>

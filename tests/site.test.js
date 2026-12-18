@@ -1,57 +1,149 @@
 'use strict';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { readFileSync, existsSync } = require('node:fs');
 const { join } = require('node:path');
 const { Script } = require('node:vm');
-const html = readFileSync(join(__dirname, '../index.html'), 'utf8');
-const url = 'https://github.com/Artins200/ArtoFIX-2.5/releases/download/2.5.2/ArtoFix.2.5.rar';
-const sha256 = '5e3f4c3c7fd58b1c72bdf42ad1e94a030433ccc9dade10d70d893572c0161248';
 
-test('product references and repository links use 2.5', () => {
-  assert.doesNotMatch(html, /2\.3|Artofix\.23|\uFFFD/);
-  assert.match(html, /<title>ArtoFIX 2\.5/);
-  const links = [...html.matchAll(/href="(https:\/\/github\.com\/[^\"]+)"/g)];
-  assert.ok(links.length >= 4);
-  for (const [, link] of links) assert.ok(link.startsWith('https://github.com/Artins200/ArtoFIX-2.5'));
+const root = join(__dirname, '..');
+const html = readFileSync(join(root, 'index.html'), 'utf8');
+const css = readFileSync(join(root, 'styles.css'), 'utf8');
+const script = readFileSync(join(root, 'script.js'), 'utf8');
+const readme = readFileSync(join(root, 'README.md'), 'utf8');
+const site = [html, css, script, readme].join('\n');
+
+const repository = 'https://github.com/Artins200/ArtoFIX-2.6';
+const releaseTag = 'ArtoFIX-2.6';
+const filename = 'Arto-Fix.2.6.rar';
+const url = `${repository}/releases/download/${releaseTag}/${filename}`;
+const sha256 = 'cc2a62315dafe0465574faec8310b9dcc7ec9b5c11845031cb48ec9d6b776b4f';
+
+test('product names and GitHub links consistently use version 2.6', () => {
+  assert.match(html, /<html lang="ru" data-theme="light">/);
+  assert.match(html, /<title>ArtoFIX 2\.6 — локальный менеджер профилей браузера<\/title>/);
+  assert.doesNotMatch(site, /ArtoFIX-2\.5|ArtoFix[ -]2\.5|ArtoFIX 2\.5|2\.5\.2|ArtoFix\.2\.5|Artofix\.23|\uFFFD/i);
+  assert.doesNotMatch(site, /5e3f4c3c7fd58b1c72bdf42ad1e94a030433ccc9dade10d70d893572c0161248/);
+
+  const links = [...html.matchAll(/href="(https:\/\/github\.com\/[^"]+)"/g)].map((match) => match[1]);
+  assert.ok(links.length >= 6);
+  for (const link of links) assert.ok(link.startsWith(repository), link);
+  assert.ok(html.includes(`href="${repository}/issues"`));
+  assert.ok(readme.includes(repository));
 });
-test('section anchors exist and IDs are unique', () => {
-  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(new Set(ids).size, ids.length);
-  for (const [, anchor] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(anchor), anchor);
-});
-test('both download links point directly to the exact archive without JavaScript', () => {
+
+test('both download buttons point directly to the pinned release asset', () => {
   for (const id of ['download-link', 'download-link-2']) {
-    assert.ok(html.includes(`<a href="${url}" id="${id}"`));
+    assert.ok(html.includes(`<a href="${url}" id="${id}"`), id);
   }
-  assert.match(html, /a\.href = trigger\.href;/);
+
+  const downloadLinks = [...html.matchAll(/href="([^"]*\/releases\/download\/[^"]+)"/g)].map((match) => match[1]);
+  assert.equal(downloadLinks.length, 2);
+  assert.ok(downloadLinks.every((link) => link === url));
+  assert.ok(html.includes(`href="${repository}/releases/tag/${releaseTag}"`));
+  assert.doesNotMatch(site, /releases\/latest|api\.github\.com|fetch\s*\(/);
 });
-test('published checksum, filename, size and verification command stay consistent', () => {
-  assert.ok(html.includes(`<code class="checksum" id="download-sha256">${sha256}</code>`));
-  assert.ok(html.includes('Get-FileHash -LiteralPath ".\\ArtoFix.2.5.rar" -Algorithm SHA256'));
-  assert.ok(html.includes('86 462 032 байта'));
-  assert.ok(html.includes('releases/tag/2.5.2'));
+
+test('filename, size, checksum and PowerShell verification stay consistent', () => {
+  assert.ok(html.includes(`<code class="checksum-code" id="download-sha256">${sha256}</code>`));
+  assert.ok(html.includes(`<strong>${filename}</strong>`));
+  assert.ok(html.includes('229 215 361 байт'));
+  assert.ok(html.includes('218,6 МиБ'));
+  assert.ok(html.includes('18 декабря 2026'));
+  assert.ok(html.includes(String.raw`Get-FileHash -LiteralPath ".\Arto-Fix.2.6.rar" -Algorithm SHA256`));
+  assert.ok(script.includes("localStorage.setItem('artofix-site-theme'"));
+  assert.ok(script.includes('navigator.clipboard.writeText(text)'));
 });
-test('downloads are pinned, with no silent latest-release switch or API dependency', () => {
-  assert.doesNotMatch(html, /ArtofixRelease|release\.js|api\.github\.com|fetch\(/);
-  assert.doesNotMatch(html, /пока не опубликована|когда она будет опубликована|Установщик NSIS/);
+
+test('copy describes functions present in the 2.6 interface and engine', () => {
+  for (const phrase of [
+    'Профили и браузеры',
+    'Быстрые бинды',
+    'JSON-импорт и экспорт',
+    'User-Agent и Client Hints',
+    'WebGL, Canvas',
+    'Светлая и тёмная',
+    'Логи и компоненты',
+    'Chrome, Edge, Firefox, Яндекс',
+    'context isolation',
+    'preload API',
+    'атомарно',
+    'selenium-stealth',
+    'webdriver-manager'
+  ]) {
+    assert.ok(html.includes(phrase), phrase);
+  }
+  assert.match(html, /40<\/strong><span>регионов/);
+  assert.match(html, /steam:\/\/, tg:\/\/, discord:\/\//);
+  assert.match(html, /\.exe, \.lnk, \.url/);
 });
-test('friendly development copy offers feedback without unsupported promises', () => {
-  assert.match(html, /id="feedback"/);
-  assert.match(html, /Приложение находится в доработке/);
-  assert.match(html, /Сообщить автору/);
-  assert.match(html, /href="https:\/\/github\.com\/Artins200\/ArtoFIX-2\.5\/issues"/);
-  assert.match(html, /не меняет IP/);
-  assert.match(html, /не гарантирует анонимность/);
-  assert.match(html, /не заменяет проверку антивирусом/);
-  assert.doesNotMatch(html, /id="limitations"|Что мы не подтверждаем|Обход может не сработать|Ограничения и риски/);
-  assert.doesNotMatch(html, /Профессиональный инструмент|Мультиаккаунтинг без рисков|data-count=|data-width=|Auto Updates/);
+
+test('obsolete 2.5 claims and negative review copy are absent', () => {
+  assert.doesNotMatch(html, /Zapret|Чебурнет|WARP|warp|Авто-обход|обход блокировок|Консоль «Классика»|Команды интерфейса/iu);
+  assert.doesNotMatch(html, /недостат|минус|ограничения и риски|не гарантирует|не меняет IP|находится в доработке|имеет ошибки|мультиаккаунтинг без рисков/iu);
+  assert.doesNotMatch(html, /Профессиональный инструмент|Auto Updates|data-count=|Установщик NSIS/);
 });
-test('main content remains visible with JavaScript disabled', () => {
-  assert.match(html, /<noscript><style>\.reveal \{ opacity: 1; transform: none;/);
+
+test('all pictograms are local SVG symbols with valid references', () => {
+  const symbols = new Set([...html.matchAll(/<symbol id="([^"]+)"/g)].map((match) => match[1]));
+  assert.ok(symbols.size >= 30);
+  const uses = [...html.matchAll(/<use[^>]+href="#([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(uses.length >= 50);
+  for (const id of uses) assert.ok(symbols.has(id), `Missing SVG symbol: ${id}`);
+  assert.ok(existsSync(join(root, 'icon.svg')));
+  assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="\.\/icon\.svg">/);
+  assert.doesNotMatch(html, /<img\b|fonts\.googleapis|fonts\.gstatic|cdn\./i);
+
+  for (const source of [html, css, script]) {
+    assert.doesNotMatch(source, /\p{Extended_Pictographic}/u);
+  }
 });
-test('inline JavaScript parses', () => {
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 1);
-  for (const [, script] of scripts) assert.doesNotThrow(() => new Script(script));
+
+test('section anchors exist and all HTML IDs are unique', () => {
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const [, anchor] of html.matchAll(/href="#([^"]+)"/g)) {
+    assert.ok(ids.includes(anchor), anchor);
+  }
+  for (const id of ['main', 'top', 'features', 'architecture', 'how', 'download', 'checksum', 'faq']) {
+    assert.ok(ids.includes(id), id);
+  }
+});
+
+test('navigation, theme and copy controls have accessible initial states', () => {
+  assert.match(html, /id="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Открыть меню"/);
+  assert.match(html, /id="theme-toggle" type="button" aria-label="Включить тёмную тему" aria-pressed="false"/);
+  assert.match(html, /id="copy-sha" type="button" aria-label="Скопировать SHA-256"/);
+  assert.match(html, /id="copy-status" aria-live="polite"/);
+  assert.match(html, /<a class="skip-link" href="#main">/);
+  assert.equal((html.match(/<h1\b/g) || []).length, 1);
+
+  for (const match of html.matchAll(/<a\b[^>]*target="_blank"[^>]*>/g)) {
+    assert.match(match[0], /rel="noopener noreferrer"/);
+  }
+  for (const match of html.matchAll(/<button\b[^>]*>/g)) {
+    assert.match(match[0], /type="button"/);
+  }
+});
+
+test('JavaScript parses and CSS blocks are balanced', () => {
+  assert.doesNotThrow(() => new Script(script));
+  assert.doesNotMatch(html, /<script>([\s\S]*?)<\/script>/);
+  assert.match(html, /<script src="\.\/script\.js" defer><\/script>/);
+  assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length);
+  assert.match(css, /html\[data-theme="dark"\]/);
+  assert.match(css, /@media \(max-width: 640px\)/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+});
+
+test('the page is self-contained and primary content works without JavaScript', () => {
+  for (const file of ['index.html', 'styles.css', 'script.js', 'icon.svg']) {
+    assert.ok(existsSync(join(root, file)), file);
+  }
+  assert.doesNotMatch(html, /<noscript><style>[^<]*display:\s*none/i);
+  assert.doesNotMatch(script, /download-link.*preventDefault|preventDefault\(\).*download-link/s);
+  assert.match(html, /<details class="faq-item">/);
+  assert.match(html, /<details class="verify-details">/);
+  assert.match(css, /\.hero-copy\s*\{[^}]*animation:/s);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });

@@ -1,0 +1,9 @@
+{
+  "name": "artofix-site",
+  "version": "2.6.0",
+  "private": true,
+  "description": "Статический сайт ArtoFIX 2.6 для GitHub Pages",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

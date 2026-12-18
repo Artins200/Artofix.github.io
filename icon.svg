@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">ArtoFIX</title>
+  <rect width="64" height="64" rx="14" fill="#f8f9f6"/>
+  <path d="M32 5 54 13v18c0 14-8.2 24.3-22 30C18.2 55.3 10 45 10 31V13z" fill="none" stroke="#293532" stroke-width="2.4" stroke-linejoin="round"/>
+  <g fill="#293532">
+    <path d="m19 43 9-22h4l-9 22zM33 21h4l9 22h-4zM24 34h9v4h-9zM35 34h8v4h-8zM22 40h10v4H22zM35 40h9v4h-9z"/>
+  </g>
+</svg>
