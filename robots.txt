@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://artins200.github.io/Artofix.github.io/sitemap.xml
